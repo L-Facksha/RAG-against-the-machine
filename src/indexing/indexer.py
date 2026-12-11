@@ -2,10 +2,15 @@ from pathlib import Path
 from src.chunking.chuncker import Chunk, python_chunker, markdown_chunker
 
 
-def python_indexer(path: Path, max_size) -> list[Chunk]:
+def python_indexer(path: str | Path, max_size: int) -> list[Chunk]:
+    """Index every supported file in the given directory."""
+    source_dir = Path(path)
+    if not source_dir.exists():
+        raise FileNotFoundError(f"Index directory not found: {source_dir}")
+
     all_chunks: list[Chunk] = []
 
-    for path_file in path.rglob("*"):
+    for path_file in source_dir.rglob("*"):
         if path_file.suffix == ".py":
             all_chunks.extend(python_chunker(path_file, max_size))
         elif path_file.suffix == ".md":
@@ -16,17 +21,3 @@ def python_indexer(path: Path, max_size) -> list[Chunk]:
             continue
 
     return all_chunks
-
-
-# def main():
-#     repo_root = Path.cwd()  # Get the root directory of the project
-#     # print(repo_root)
-#     directory = repo_root / "data" / "raw"  # Specify the directory to index
-#     # print(directory)
-#     chunks = python_indexer(directory, 2000)
-#     print(chunks)
-#     print(f"all {len(chunks)} offsets verified correct")
-
-
-# if __name__ == "__main__":
-#     main()

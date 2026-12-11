@@ -1,12 +1,14 @@
 import numpy as np
-from src.retrieval.similarity import calculate_similarity
-from src.retrieval.query import vectorize_query
-from src.indexing.recovery import load_index
 
 
 def ranking_similarity(similarity: np.ndarray) -> np.ndarray:
-    sorted = np.argsort(similarity)
-    return sorted[0][::-1]
+    """Return a descending list of relevant
+    document indices for a single query."""
+    if similarity.ndim == 1:
+        return np.argsort(similarity)[::-1]
+    if similarity.shape[0] == 1:
+        return np.argsort(similarity[0])[::-1]
+    return np.argsort(similarity, axis=1)[:, ::-1]
 
 
 # index = load_index()

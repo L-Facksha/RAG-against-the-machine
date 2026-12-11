@@ -1,0 +1,50 @@
+from diskcache import Cache
+import hashlib
+from pathlib import Path
+
+cache = Cache("data/processed/answer_cache")
+
+
+def get_cached_answer(key: str):
+    return cache.get(key)
+
+
+def save_cached_answer(key: str, result: object):
+    cache.set(key, result)
+
+
+def generate_cache_key(
+    query: str,
+    k: int,
+    retrieval_type: str,
+):
+    key = f"{query}|{k}|{retrieval_type}"
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def generate_answer_dataset_cache_key(
+    student_search_results_path: str,
+    save_directory: str,
+):
+    path = (Path.cwd() / student_search_results_path).resolve()
+    content_hashes = hashlib.sha256(path.read_bytes()).hexdigest()
+    key = f"answer_dataset|{content_hashes}|{save_directory}"
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def generate_search_dataset_cache_key(
+    dataset_path: str,
+    k: int,
+    save_directory: str,
+    retrieval_type: str,
+    lexical_weight: float,
+    semantic_weight: float,
+) -> str:
+    path = (Path.cwd() / dataset_path).resolve()
+    content_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+
+    key = (
+        f"search_dataset|{content_hash}|{k}|{save_directory}|"
+        f"{retrieval_type}|{lexical_weight}|{semantic_weight}"
+    )
+    return hashlib.sha256(key.encode()).hexdigest()
