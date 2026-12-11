@@ -5,3 +5,5 @@ from_intra/
 .venv/
 build/
 __pycache__/
+*.py[cod]
+data/processed/
