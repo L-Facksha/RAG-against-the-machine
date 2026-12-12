@@ -103,20 +103,3 @@ def hybrid_search(
     )
 
     return retrieve_top_k(k, hybrid_result, index['chunks'])
-
-# if __name__ == "__main__":
-#     from src.indexing.recovery import load_index
-
-#     index = load_index()
-#     texts, chunks = hybrid_search(
-#         "How does the vLLM engine schedule requests?",
-#         index,
-#         5,
-#     )
-
-#     print(f"Retrieved texts: {len(texts)}")
-#     print(f"Retrieved chunks: {len(chunks)}")
-
-#     for text, chunk in zip(texts, chunks):
-#         print(f"\nFile: {chunk.file_path}")
-#         print(text[:300])
