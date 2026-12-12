@@ -236,6 +236,7 @@ class CLI:
                     k,
                     ordered_indices,
                     index["chunks"],
+                    True,
                 )
 
             instruction = augment_prompt(query, retrieved_text)

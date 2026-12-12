@@ -30,6 +30,7 @@ def semantic_search(
         k,
         embedding_similarity,
         index["chunks"],
+        True,
     )
 
     return top_k_semantic, chunks

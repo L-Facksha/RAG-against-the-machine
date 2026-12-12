@@ -181,11 +181,11 @@ def incremental_indexing(
             print("Index is already up to date.")
             return True
 
-        removed_paths = set(changes["removed"] + changes["changed"])
+        paths_need_rebuild = set(changes["removed"] + changes["changed"])
         kept_indices = [
             i
             for i, chunk in enumerate(index["chunks"])
-            if chunk.file_path not in removed_paths
+            if chunk.file_path not in paths_need_rebuild
         ]
         kept_chunks: list[Chunk] = [
             index["chunks"][i] for i in kept_indices
@@ -197,9 +197,7 @@ def incremental_indexing(
             old_embeddings is not None
             and retrieval_type in ("semantic", "hybrid")
         ):
-            embeddings = np.asarray(old_embeddings)
-            if embeddings.ndim == 2:
-                kept_embeddings = embeddings[kept_indices]
+            kept_embeddings = old_embeddings[kept_indices]
 
         files_to_process = changes["new"] + changes["changed"]
         new_chunks: list[Chunk] = []
