@@ -10,6 +10,16 @@ def save_index(
     max_size: int,
     retrieval_type: str = "tfidf",
 ) -> bool:
+    """Build and persist an index for the selected retrieval method.
+
+    Args:
+        directory: Root directory containing source files.
+        max_size: Maximum chunk size in characters.
+        retrieval_type: Index type: ``tfidf``, ``semantic``, or ``hybrid``.
+
+    Returns:
+        Whether index creation and persistence completed successfully.
+    """
     raw_dir = Path(directory)
 
     try:
@@ -47,6 +57,7 @@ def save_index(
 
 
 def main():
+    """Build the default TF-IDF index from ``data/raw``."""
     repo_root = Path.cwd()
     directory = repo_root / "data" / "raw"
     save_index(directory, 2000, "tfidf")

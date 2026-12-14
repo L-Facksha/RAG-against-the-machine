@@ -29,6 +29,8 @@ import time
 
 
 class CLI:
+    """Fire commands for indexing, retrieval, generation, and evaluation."""
+
     def index(
         self,
         max_chunk_size: int = 2000,
@@ -228,6 +230,7 @@ class CLI:
                         query,
                         index,
                         k,
+                        include_text=True,
                     )
             else:
                 vectorized = vectorize_query(query, index["vectorizer"])

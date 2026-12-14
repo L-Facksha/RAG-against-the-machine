@@ -3,7 +3,18 @@ from src.chunking.chuncker import Chunk, python_chunker, markdown_chunker
 
 
 def python_indexer(path: str | Path, max_size: int) -> list[Chunk]:
-    """Index every supported file in the given directory."""
+    """Collect chunk metadata for supported files under a directory.
+
+    Args:
+        path: Directory recursively searched for source files.
+        max_size: Maximum chunk size in characters.
+
+    Returns:
+        Chunks from Python, Markdown, and plain-text files.
+
+    Raises:
+        FileNotFoundError: If the directory does not exist.
+    """
     source_dir = Path(path)
     if not source_dir.exists():
         raise FileNotFoundError(f"Index directory not found: {source_dir}")

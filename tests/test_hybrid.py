@@ -6,6 +6,7 @@ from src.retrieval.hybrid import hybrid_rank
 
 
 class HybridRankTests(unittest.TestCase):
+
     def test_lexical_weight_breaks_conflicting_rank_tie(self) -> None:
         lexical = np.array([7, 3])
         semantic = np.array([3, 7])

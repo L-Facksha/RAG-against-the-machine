@@ -8,6 +8,15 @@ from src.chunking.chuncker import Chunk
 def preparation_data(directory: str | Path, max_size: int) -> tuple[
     list[str], list[Chunk]
 ]:
+    """Collect chunk text and metadata for indexing.
+
+    Args:
+        directory: Root directory containing source files.
+        max_size: Maximum chunk size in characters.
+
+    Returns:
+        Parallel lists of recovered chunk text and chunk metadata.
+    """
     try:
         source_dir = Path(directory)
         chunks: list[Chunk]

@@ -1,14 +1,37 @@
 from transformers import AutoModelForCausalLM, AutoTokenizer
+from functools import lru_cache
+
+
+@lru_cache(maxsize=1)
+def _gett_model(model_name: str):
+    """Load and cache a causal language model and its tokenizer.
+
+    Args:
+        model_name: Hugging Face model identifier or local model path.
+
+    Returns:
+        The tokenizer and model pair.
+    """
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModelForCausalLM.from_pretrained(model_name)
+    return tokenizer, model
 
 
 def generate_answer(prompt: str) -> str:
-    """Generate a grounded answer from the provided prompt."""
+    """Generate a grounded answer from the provided prompt.
+
+    Args:
+        prompt: Complete user prompt including retrieved context.
+
+    Returns:
+        Generated text, or the project's fallback response if generation
+        fails with a supported model-loading or runtime error.
+    """
 
     try:
         model_name = "Qwen/Qwen3-0.6B"
 
-        tokenizer = AutoTokenizer.from_pretrained(model_name)
-        model = AutoModelForCausalLM.from_pretrained(model_name)
+        tokenizer, model = _gett_model(model_name)
 
         messages = [
             {

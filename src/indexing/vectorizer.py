@@ -22,6 +22,20 @@ def vectorize_data(
     list[Chunk],
     NDArray[np.float32] | None,
 ]:
+    """Build the lexical and/or semantic index for a source directory.
+
+    Args:
+        directory: Root directory containing source files.
+        max_size: Maximum chunk size in characters.
+        retrieval_type: Index components to build: ``tfidf``, ``semantic``,
+            or ``hybrid``.
+
+    Returns:
+        TF-IDF matrix, fitted vectorizer, chunk metadata, and embeddings.
+
+    Raises:
+        ValueError: If ``retrieval_type`` is not supported.
+    """
     source_dir = Path(directory)
 
     if retrieval_type not in ("tfidf", "semantic", "hybrid"):

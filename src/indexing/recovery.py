@@ -3,6 +3,7 @@ import joblib
 
 
 def load_index() -> dict:
+    """Load the persisted retrieval index, or report that it is missing."""
     pth = Path('data/processed/index.joblib')
     try:
         return joblib.load(pth)

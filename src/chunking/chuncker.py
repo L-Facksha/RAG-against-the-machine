@@ -7,10 +7,21 @@ from langchain_text_splitters import (
 
 
 class Chunk(MinimalSource):
+    """Source-file location metadata for one indexed chunk."""
+
     pass
 
 
 def python_chunker(path: Path, max_size: int) -> list[Chunk]:
+    """Split a Python file into non-overlapping chunks.
+
+    Args:
+        path: Python source file to split.
+        max_size: Maximum chunk size in characters.
+
+    Returns:
+        Chunk metadata with repository-relative paths and character offsets.
+    """
     source = path.read_text(encoding="utf-8")
 
     python_splitter = RecursiveCharacterTextSplitter.from_language(
@@ -40,6 +51,15 @@ def python_chunker(path: Path, max_size: int) -> list[Chunk]:
 
 
 def markdown_chunker(path: Path, max_size: int) -> list[Chunk]:
+    """Split a Markdown or text file into non-overlapping chunks.
+
+    Args:
+        path: Prose file to split.
+        max_size: Maximum chunk size in characters.
+
+    Returns:
+        Chunk metadata with repository-relative paths and character offsets.
+    """
     source = path.read_text(encoding="utf-8")
 
     markdown_spliter = MarkdownTextSplitter(

@@ -14,6 +14,16 @@ from src.models.models import (
 
 
 def answer_dataset(student_search_results_path: str, save_directory: str):
+    """Generate and save answers for every question in search-result JSON.
+
+    Args:
+        student_search_results_path: Input search-results JSON file.
+        save_directory: Output directory or explicit output file path.
+
+    Returns:
+        Validated search-and-answer results, or ``None`` if input loading
+        or validation fails.
+    """
     path = Path(Path.cwd() / student_search_results_path)
 
     try:

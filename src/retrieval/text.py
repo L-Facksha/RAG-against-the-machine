@@ -8,7 +8,11 @@ _CAMEL_BOUNDARY_PATTERN = re.compile(
 
 
 def expand_identifiers(text: str) -> str:
-    """Keep identifier spellings and add searchable component words."""
+    """Retain identifier spellings and append split component words.
+
+    Snake_case and camelCase components are added for lexical matching while
+    the original text remains unchanged in the returned string.
+    """
     components: list[str] = []
     for identifier in _IDENTIFIER_PATTERN.findall(text):
         expanded = identifier.replace("_", " ")

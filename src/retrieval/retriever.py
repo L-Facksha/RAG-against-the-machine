@@ -9,10 +9,22 @@ def retrieve_top_k(
     chunks: list[Chunk],
     include_text: bool = False
 ) -> tuple[list[str], list[Chunk]]:
+    """Select the top-ranked chunks and optionally recover their text.
 
+    Args:
+        k: Maximum number of chunks to return.
+        ranked_indices: Chunk indices ordered by descending rank.
+        chunks: Metadata for all indexed chunks.
+        include_text: Whether to read and return each selected source span.
+
+    Returns:
+        A pair containing selected source text and corresponding chunk records.
+
+    Raises:
+        ValueError: If ``k`` is not positive.
+    """
     if k <= 0:
-        print("ERROR: K must be > 0")
-        return [], []
+        raise ValueError("k must be > 0")
 
     limit = min(k, len(chunks))
     indices = ranked_indices[:limit]

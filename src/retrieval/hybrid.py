@@ -23,7 +23,18 @@ def hybrid_rank(
         lexical_weight: float = 1.0,
         semantic_weight: float = 0.01,
 ) -> list[int]:
-    """Fuse lexical and semantic rankings using weighted reciprocal rank."""
+    """Fuse lexical and semantic rankings using weighted reciprocal rank.
+
+    Args:
+        tfidf_ranking: Chunk indices ordered by lexical relevance.
+        semantic_ranking: Chunk indices ordered by semantic relevance.
+        c: Positive reciprocal-rank smoothing constant.
+        lexical_weight: Non-negative contribution from lexical ranking.
+        semantic_weight: Non-negative contribution from semantic ranking.
+
+    Returns:
+        Unique chunk indices ordered by fused score, with deterministic ties.
+    """
     if c <= 0:
         raise ValueError("c must be greater than zero.")
     if (
@@ -75,7 +86,19 @@ def hybrid_search(
         semantic_weight: float = 0.01,
         model_name: str = DEFAULT_EMBEDDING_MODEL,
 ) -> tuple[list[str], list[Chunk]]:
-    """Retrieve top-k sources using lexical and semantic rank fusion."""
+    """Retrieve top-k sources using lexical and semantic rank fusion.
+
+    Args:
+        query: Query text to search.
+        index: Index containing TF-IDF and semantic representations.
+        k: Maximum number of matching chunks to return.
+        lexical_weight: Contribution from the lexical ranking.
+        semantic_weight: Contribution from the semantic ranking.
+        model_name: Embedding model expected by the index.
+
+    Returns:
+        Empty source text and chunk metadata for the fused top-k ranking.
+    """
     if index.get("embedding") is None:
         raise ValueError("Semantic index is missing.")
     if index.get("embedding_model") != model_name:

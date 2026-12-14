@@ -11,12 +11,10 @@ from src.indexing.embeddings import (
 
 
 def setup_function():
-    """Clear caches before each test."""
     clear_embedding_caches()
 
 
 def test_model_is_cached():
-    """The same model should be loaded only once."""
     model1 = get_embedding_model()
     model2 = get_embedding_model()
 
@@ -28,7 +26,6 @@ def test_model_is_cached():
 
 
 def test_query_embedding_is_cached():
-    """Repeated questions should reuse their cached embeddings."""
     question = "How does indexing work?"
 
     embedding1 = embed_query(question)
@@ -43,7 +40,6 @@ def test_query_embedding_is_cached():
 
 
 def test_different_questions_have_different_cache_entries():
-    """Different questions should generate separate cache entries."""
     embedding1 = embed_query("How does indexing work?")
     embedding2 = embed_query("How does retrieval work?")
 
@@ -54,21 +50,18 @@ def test_different_questions_have_different_cache_entries():
 
 
 def test_query_embedding_is_read_only():
-    """Cached embeddings should not be modifiable."""
     embedding = embed_query("How does indexing work?")
 
     assert embedding.flags.writeable is False
 
 
 def test_query_embedding_has_correct_shape():
-    """The model should generate a 384-dimensional embedding."""
     embedding = embed_query("How does indexing work?")
 
     assert embedding.shape == (1, 384)
 
 
 def test_different_models_have_different_cache_entries():
-    """Different model names should produce separate cache entries."""
     get_embedding_model(DEFAULT_EMBEDDING_MODEL)
 
     info = get_embedding_model.cache_info()
@@ -78,7 +71,6 @@ def test_different_models_have_different_cache_entries():
 
 
 def test_clear_embedding_caches():
-    """Clearing caches should remove stored models and embeddings."""
     embed_query("How does indexing work?")
 
     clear_embedding_caches()
@@ -91,7 +83,6 @@ def test_clear_embedding_caches():
 
 
 def test_query_cache_maximum_size():
-    """The query cache should respect its maximum size of 512."""
     for number in range(520):
         embed_query(f"Question number {number}")
 

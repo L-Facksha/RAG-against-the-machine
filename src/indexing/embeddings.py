@@ -12,7 +12,15 @@ def get_embedding_model(
     model_name: str = DEFAULT_EMBEDDING_MODEL,
     device: str = "cpu",
 ) -> SentenceTransformer:
-    """Load and reuse a sentence-transformer model."""
+    """Load a cached sentence-transformer model.
+
+    Args:
+        model_name: Model identifier or local model path.
+        device: Device passed to the sentence-transformer loader.
+
+    Returns:
+        The cached or newly loaded sentence-transformer model.
+    """
     return SentenceTransformer(model_name, device=device)
 
 
@@ -21,7 +29,7 @@ def _split_tokens(
     tokenizer,
     max_token: int
 ) -> list[str]:
-
+    """Split text into pieces that fit the embedding model's token limit."""
     token_id = tokenizer.encode(
         text,
         add_special_tokens=False,
@@ -58,6 +66,15 @@ def embed_query(
     question: str,
     model_name: str = DEFAULT_EMBEDDING_MODEL,
 ) -> NDArray[np.float32]:
+    """Encode one question, averaging normalized pieces if it is too long.
+
+    Args:
+        question: Text to embed.
+        model_name: Sentence-transformer model used for encoding.
+
+    Returns:
+        A read-only, normalized embedding with shape ``(1, dimensions)``.
+    """
     model = get_embedding_model(model_name)
 
     max_token = model.max_seq_length - 4
@@ -95,9 +112,47 @@ def embed_query(
     return embedding
 
 
+def embed_queries(
+    questions: list[str],
+    model_name: str = DEFAULT_EMBEDDING_MODEL,
+) -> NDArray[np.float32]:
+    """Encode questions in a batch with the cached sentence-transformer.
+
+    Args:
+        questions: Query texts to encode.
+        model_name: Sentence-transformer model used for encoding.
+
+    Returns:
+        A read-only matrix of normalized question embeddings.
+    """
+    model = get_embedding_model(model_name)
+    if not questions:
+        dimension = model.get_embedding_dimension()
+        return np.empty((0, dimension or 0), dtype=np.float32)
+
+    embeddings = model.encode(
+        questions,
+        batch_size=128,
+        convert_to_numpy=True,
+        normalize_embeddings=True,
+    )
+    result = np.asarray(embeddings, dtype=np.float32)
+    result.setflags(write=False)
+    return result
+
+
 def embed_chunks(
     searchable_data: list[str], model: SentenceTransformer
 ) -> NDArray[np.float32]:
+    """Encode indexable texts, combining embeddings for overlong chunks.
+
+    Args:
+        searchable_data: Texts prepared for indexing.
+        model: Loaded sentence-transformer used for encoding.
+
+    Returns:
+        A matrix of float32 embeddings, one row per input text.
+    """
     tokenizer = model.tokenizer
 
     max_token = model.max_seq_length - 4

@@ -15,12 +15,16 @@ rag_service = RagService()
 
 
 class QueryRequest(BaseModel):
+    """Validated request body for search and answer endpoints."""
+
     query: str = Field(min_length=1)
     k: int = Field(default=5, gt=0)
     retrieval_type: Literal["tfidf", "semantic", "hybrid"] = "tfidf"
 
 
 class AnswerResponse(BaseModel):
+    """Response body containing an answer and its source spans."""
+
     question: str
     retrieved_sources: list[MinimalSource]
     answer: str

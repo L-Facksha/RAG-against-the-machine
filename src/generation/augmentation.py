@@ -1,4 +1,13 @@
 def augment_prompt(question: str, retrieved_text: list[str]) -> str:
+    """Build a grounded-answer prompt from a question and retrieved text.
+
+    Args:
+        question: User question to answer.
+        retrieved_text: Source spans to provide as the model's context.
+
+    Returns:
+        The instruction prompt with context and question appended.
+    """
     instructions = """
 SYSTEM_INSTRUCTION:
 

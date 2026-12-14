@@ -118,7 +118,7 @@ class RagService:
             return dict(cached)
 
         retrieved_text, chunks = self._retrieve(
-            query, k, retrieval_type, index
+            query, k, retrieval_type, index, include_text=True
         )
 
         prompt = augment_prompt(query, retrieved_text)
@@ -145,10 +145,16 @@ class RagService:
         k: int,
         retrieval_type: RetrievalType,
         index: dict,
+        include_text: bool = False,
     ) -> tuple[list[str], list[Chunk]]:
         """Dispatch to the existing retrieval implementation."""
         if retrieval_type == "semantic":
-            return semantic_search(query, index, k)
+            return semantic_search(
+                query,
+                index,
+                k,
+                include_text=include_text,
+            )
         if retrieval_type == "hybrid":
             return hybrid_search(query, index, k)
 

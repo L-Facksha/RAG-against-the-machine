@@ -26,6 +26,8 @@ from src.retrieval.text import expand_identifiers
 
 
 class ChangeSet(TypedDict):
+    """File changes and content hashes used to update an index."""
+
     new: list[str]
     changed: list[str]
     unchanged: list[str]
@@ -34,14 +36,17 @@ class ChangeSet(TypedDict):
 
 
 def _repository_root() -> Path:
+    """Return the root directory of this repository."""
     return Path(__file__).resolve().parents[2]
 
 
 def _repository_path(path: Path) -> str:
+    """Convert a repository file path to a POSIX-style relative path."""
     return path.relative_to(_repository_root()).as_posix()
 
 
 def hash_files(source_dir: Path) -> dict[str, str]:
+    """Hash supported source files beneath ``source_dir`` with SHA-256."""
     hashes: dict[str, str] = {}
     for path in source_dir.rglob("*"):
         if path.is_file() and path.suffix in (".py", ".md", ".txt"):
@@ -51,7 +56,14 @@ def hash_files(source_dir: Path) -> dict[str, str]:
 
 
 def detect_change() -> ChangeSet:
-    """Return changed source files and the hashes of the current corpus."""
+    """Compare current source-file hashes with those in the saved index.
+
+    Returns:
+        Paths grouped as new, changed, unchanged, and removed, plus new hashes.
+
+    Raises:
+        FileNotFoundError: If the corpus directory or saved index is missing.
+    """
     repo_root = _repository_root()
     source_dir = repo_root / "data" / "raw"
     if not source_dir.exists():
@@ -91,6 +103,7 @@ def detect_change() -> ChangeSet:
 
 
 def _create_vectorizer() -> FeatureUnion:
+    """Create the configured word and character TF-IDF feature union."""
     return FeatureUnion(
         [
             (
@@ -123,9 +136,15 @@ def incremental_indexing(
     max_size: int = 2000,
     retrieval_type: str = "tfidf",
 ) -> bool:
+    """Update the persisted index for changed, new, and removed files.
 
-    """Update the persisted index for changed, new,
-    and removed source files."""
+    Args:
+        max_size: Maximum chunk size in characters.
+        retrieval_type: Index type: ``tfidf``, ``semantic``, or ``hybrid``.
+
+    Returns:
+        Whether the incremental update or required full rebuild succeeded.
+    """
 
     from src.indexing.dump_index import save_index
 
