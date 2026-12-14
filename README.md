@@ -192,5 +192,5 @@ a new examination run, so no passing retrieval-time result is claimed here.
 - [Python Fire](https://github.com/google/python-fire)
 - [Pydantic documentation](https://docs.pydantic.dev/)
 - [FastAPI documentation](https://fastapi.tiangolo.com/)
-- The repository also contains an [interactive RAG explainer](./how-rag-works.html).
+- The repository also contains an [interactive RAG explainer](https://l-facksha.github.io/RAG-against-the-machine/how-rag-works.html).
 
