@@ -25,7 +25,6 @@ from src.cache import (
     generate_answer_dataset_cache_key,
     generate_search_dataset_cache_key
 )
-import time
 
 
 class CLI:
@@ -41,7 +40,6 @@ class CLI:
         """Build the index using the selected retrieval method."""
 
         repo_root = Path.cwd()
-        start = time.perf_counter()
 
         if incremental and load_index() is not None:
             check = incremental_indexing(max_chunk_size, retrieval_type)
@@ -54,8 +52,6 @@ class CLI:
         if not check:
             return "Indexing failed. Check the error message above"
 
-        end = time.perf_counter()
-        print(f"Elapsed: {(end - start) / 60:.4f} min")
         cache.clear()
 
         return "Index built successfully."

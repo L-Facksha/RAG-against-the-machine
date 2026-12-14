@@ -6,23 +6,17 @@ from numpy.typing import NDArray
 
 def _rank_score_row(
     scores: np.ndarray,
-    k: int | None,
-    positive_only: bool,
+    k: int,
 ) -> np.ndarray:
     """Rank one score row, optionally filtering and limiting candidates."""
-    if positive_only:
-        indices = np.flatnonzero(scores > 0)
-    else:
-        indices = np.arange(scores.size)
+    indices = np.arange(scores.size)
 
     candidate_scores = scores[indices]
-    if k is None or k >= indices.size:
-        order = np.argsort(candidate_scores)[::-1]
-    else:
-        top_positions = np.argpartition(candidate_scores, -k)[-k:]
-        order = top_positions[
-            np.argsort(candidate_scores[top_positions])[::-1]
-        ]
+
+    top_positions = np.argpartition(candidate_scores, -k)[-k:]
+    order = top_positions[
+        np.argsort(candidate_scores[top_positions])[::-1]
+    ]
 
     return indices[order]
 
@@ -30,7 +24,7 @@ def _rank_score_row(
 def rank_documents(
     question_vector: csr_matrix,
     index: dict,
-    k: int | None = None,
+    k: int,
 ) -> np.ndarray | list[np.ndarray]:
     """Rank chunks by lexical cosine similarity for one or more queries.
 
@@ -42,12 +36,12 @@ def rank_documents(
     Returns:
         One index array for a single query, or a list of arrays for a batch.
     """
-    if k is not None and k <= 0:
+    if k <= 0:
         raise ValueError("k must be greater than zero.")
 
     similarity = cosine_similarity(question_vector, index["tf_idf"])
     rankings = [
-        _rank_score_row(scores, k, positive_only=True)
+        _rank_score_row(scores, k)
         for scores in similarity
     ]
     return rankings[0] if len(rankings) == 1 else rankings
@@ -65,7 +59,7 @@ def calculate_semantic_similarity(
 def rank_semantic(
         question_embedding: NDArray[np.float32],
         embeddings: NDArray[np.float32],
-        k: int | None = None,
+        k: int,
 ) -> np.ndarray | list[np.ndarray]:
     """Rank chunks by semantic cosine similarity for one or more queries.
 
@@ -77,14 +71,14 @@ def rank_semantic(
     Returns:
         One index array for a single query, or a list of arrays for a batch.
     """
-    if k is not None and k <= 0:
+    if k <= 0:
         raise ValueError("k must be greater than zero.")
 
     similarities = calculate_semantic_similarity(
         question_embedding, embeddings
     )
     rankings = [
-        _rank_score_row(scores, k, positive_only=False)
+        _rank_score_row(scores, k)
         for scores in similarities
     ]
     return rankings[0] if len(rankings) == 1 else rankings
