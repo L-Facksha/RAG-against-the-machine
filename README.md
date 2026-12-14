@@ -165,23 +165,6 @@ OpenAPI page is available at `/docs`.
   Performance must be measured on the examination corpus; a code-level
   optimization alone does not establish that the examination threshold is met.
 
-## Performance analysis
-
-The latest examination results reported during development were:
-
-| Metric | Reported result | Requirement | Result |
-|---|---:|---:|---|
-| Indexing | 107 seconds | at most 300 seconds | Pass |
-| Docs dataset search (100 questions) | 92 seconds | — | — |
-| Code dataset search (100 questions) | 77 seconds | — | — |
-| Total retrieval (200 questions) | 169 seconds | at most 90 seconds | Fail |
-| Docs Recall@5 | 0.820 | at least 0.80 | Pass |
-| Code Recall@5 | 0.680 | at least 0.50 | Pass |
-
-These are the last results reported before the batched dataset-search
-implementation was added. The batched version has not yet been confirmed by
-a new examination run, so no passing retrieval-time result is claimed here.
-
 ## Resources
 
 - [Retrieval-Augmented Generation overview](https://arxiv.org/abs/2005.11401)
