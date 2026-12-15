@@ -247,15 +247,21 @@ class CLI:
             instruction = augment_prompt(query, retrieved_text)
 
             generation_successful = True
-            try:
-                generated = generate_answer(instruction)
-            except (OSError, RuntimeError, ValueError) as exc:
-                generation_successful = False
-                print(f"Model generation failed for question '{query}': {exc}")
-                generated = (
-                    "The available context does not provide enough "
-                    "information to answer this question."
-                )
+            if not any(text.strip() for text in retrieved_text):
+                generated = "Insufficient context"
+            else:
+                try:
+                    generated = generate_answer(instruction)
+                except (OSError, RuntimeError, ValueError) as exc:
+                    generation_successful = False
+                    print(
+                        f"Model generation failed for question '{query}': "
+                        f"{exc}"
+                    )
+                    generated = (
+                        "The available context does not provide enough "
+                        "information to answer this question."
+                    )
 
             question_result = {
                 "question": query,

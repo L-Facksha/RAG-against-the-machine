@@ -33,6 +33,21 @@ def test_rank_documents_batches_similarity_and_selects_top_k(
     np.testing.assert_array_equal(rankings[1], np.array([0, 2]))
 
 
+def test_rank_documents_excludes_chunks_with_no_lexical_match(
+    monkeypatch,
+) -> None:
+    similarities = np.array([[0.0, 0.4, 0.0]])
+    monkeypatch.setattr(
+        "src.retrieval.similarity.cosine_similarity",
+        lambda questions, documents: similarities,
+    )
+    index = {"tf_idf": csr_matrix((3, 2))}
+
+    rankings = rank_documents(csr_matrix((1, 2)), index, k=3)
+
+    np.testing.assert_array_equal(rankings[0], np.array([1]))
+
+
 def test_rank_semantic_batches_similarity_and_selects_top_k(
     monkeypatch,
 ) -> None:

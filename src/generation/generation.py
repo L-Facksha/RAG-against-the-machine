@@ -1,73 +1,81 @@
-from transformers import AutoModelForCausalLM, AutoTokenizer
 from functools import lru_cache
+
+from transformers import (
+    AutoModelForCausalLM,
+    AutoTokenizer,
+    PreTrainedModel,
+    PreTrainedTokenizerBase,
+)
+from transformers.tokenization_utils_base import BatchEncoding
+
+from src.generation.augmentation import SYSTEM_INSTRUCTION
+
+
+MODEL_NAME = "Qwen/Qwen3-0.6B"
+MAX_NEW_TOKENS = 128
 
 
 @lru_cache(maxsize=1)
-def _gett_model(model_name: str):
-    """Load and cache a causal language model and its tokenizer.
+def _load_model() -> tuple[PreTrainedTokenizerBase, PreTrainedModel]:
+    """Load the tokenizer and model once."""
+    return (
+        AutoTokenizer.from_pretrained(MODEL_NAME),
+        AutoModelForCausalLM.from_pretrained(MODEL_NAME),
+    )
 
-    Args:
-        model_name: Hugging Face model identifier or local model path.
 
-    Returns:
-        The tokenizer and model pair.
-    """
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModelForCausalLM.from_pretrained(model_name)
-    return tokenizer, model
+def _encode(prompt: str, tokenizer: PreTrainedTokenizerBase) -> BatchEncoding:
+    messages = [
+        {"role": "system", "content": SYSTEM_INSTRUCTION},
+        {"role": "user", "content": prompt},
+    ]
+    chat = tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True,
+        enable_thinking=False,
+    )
+    return tokenizer(chat, return_tensors="pt")
+
+
+def _fit_prompt(
+    prompt: str,
+    tokenizer: PreTrainedTokenizerBase,
+    token_limit: int,
+) -> BatchEncoding:
+    """Trim low-priority evidence while preserving the question."""
+    head, marker, tail = prompt.partition("EVIDENCE:\n")
+    evidence, question_marker, question = tail.partition("\n\nQUESTION:\n")
+    if not marker or not question_marker:
+        raise ValueError("Prompt must contain evidence and question sections.")
+
+    while True:
+        tokens = _encode(
+            head + marker + evidence + question_marker + question,
+            tokenizer,
+        )
+        if tokens["input_ids"].shape[1] <= token_limit:
+            return tokens
+        if not evidence:
+            raise ValueError("Question exceeds the model input token budget.")
+        evidence = evidence[:len(evidence) * 3 // 4]
 
 
 def generate_answer(prompt: str) -> str:
-    """Generate a grounded answer from the provided prompt.
-
-    Args:
-        prompt: Complete user prompt including retrieved context.
-
-    Returns:
-        Generated text, or the project's fallback response if generation
-        fails with a supported model-loading or runtime error.
-    """
-
+    """Generate a concise answer using only the supplied evidence."""
     try:
-        model_name = "Qwen/Qwen3-0.6B"
-
-        tokenizer, model = _gett_model(model_name)
-
-        messages = [
-            {
-                "role": "user",
-                "content": prompt,
-            }
-        ]
-
-        chat_prompt = tokenizer.apply_chat_template(
-            messages,
-            tokenize=False,
-            add_generation_prompt=True,
-            enable_thinking=False,
-        )
-
-        tokens = tokenizer(chat_prompt, return_tensors="pt")
+        tokenizer, model = _load_model()
+        token_limit = model.config.max_position_embeddings - MAX_NEW_TOKENS
+        tokens = _fit_prompt(prompt, tokenizer, token_limit)
 
         output = model.generate(
             **tokens,
-            max_new_tokens=200,
-            do_sample=True,
-            temperature=0.7,
-            top_p=0.8,
-            top_k=20,
+            max_new_tokens=MAX_NEW_TOKENS,
+            do_sample=False,
             pad_token_id=tokenizer.eos_token_id,
         )
-
         new_tokens = output[0][tokens["input_ids"].shape[1]:]
-
-        answer = tokenizer.decode(
-            new_tokens,
-            skip_special_tokens=True,
-        )
-
-        return answer.strip()
-
+        return tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"Model generation unavailable: {exc}")
         return (

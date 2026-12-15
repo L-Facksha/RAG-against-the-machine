@@ -7,16 +7,24 @@ from numpy.typing import NDArray
 def _rank_score_row(
     scores: np.ndarray,
     k: int,
+    minimum_score: float | None = None,
 ) -> np.ndarray:
     """Rank one score row, optionally filtering and limiting candidates."""
 
-    k = min(k, scores.size)
-    top_positions = np.argpartition(scores, -k)[-k:]
+    candidate_indices = np.arange(scores.size)
+    if minimum_score is not None:
+        candidate_indices = candidate_indices[scores > minimum_score]
+    if candidate_indices.size == 0:
+        return np.array([], dtype=int)
+
+    candidate_scores = scores[candidate_indices]
+    k = min(k, candidate_scores.size)
+    top_positions = np.argpartition(candidate_scores, -k)[-k:]
     order = top_positions[
-        np.argsort(scores[top_positions])[::-1]
+        np.argsort(candidate_scores[top_positions])[::-1]
     ]
 
-    return order
+    return candidate_indices[order]
 
 
 def rank_documents(
@@ -39,7 +47,7 @@ def rank_documents(
 
     similarity = cosine_similarity(question_vector, index["tf_idf"])
     rankings = [
-        _rank_score_row(scores, k)
+        _rank_score_row(scores, k, minimum_score=0.0)
         for scores in similarity
     ]
     return rankings
