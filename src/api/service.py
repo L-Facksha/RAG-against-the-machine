@@ -71,7 +71,9 @@ class RagService:
                 return cached
             return StudentSearchResults.model_validate(cached)
 
-        _, chunks = self._retrieve(query, k, retrieval_type, index)
+        _, chunks = self._retrieve(
+            query, k, retrieval_type, index, include_text=False
+        )
 
         sources = [
             MinimalSource(
@@ -156,8 +158,10 @@ class RagService:
                 include_text=include_text,
             )
         if retrieval_type == "hybrid":
-            return hybrid_search(query, index, k)
+            return hybrid_search(query, index, k, include_text=include_text)
 
         vectorized = vectorize_query(query, index["vectorizer"])
-        ordered_indices = rank_documents(vectorized, index)
-        return retrieve_top_k(k, ordered_indices, index["chunks"])
+        ordered_indices = rank_documents(vectorized, index, k)[0]
+        return retrieve_top_k(
+            k, ordered_indices, index["chunks"], include_text=include_text
+        )

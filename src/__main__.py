@@ -85,15 +85,19 @@ class CLI:
 
             if retrieval_type == "tfidf":
                 vectorized = vectorize_query(query, index["vectorizer"])
-                ordered_indices = rank_documents(vectorized, index)
-                _, chunks = retrieve_top_k(k, ordered_indices, index["chunks"])
+                ordered_indices = rank_documents(vectorized, index, k)[0]
+                _, chunks = retrieve_top_k(
+                    k, ordered_indices, index["chunks"], include_text=False
+                )
             elif retrieval_type in ("semantic", "hybrid"):
                 if retrieval_type == "semantic":
                     _, chunks = semantic_search(
                         query, index, k
                     )
                 elif retrieval_type == "hybrid":
-                    _, chunks = hybrid_search(query, index, k)
+                    _, chunks = hybrid_search(
+                        query, index, k, include_text=False
+                    )
             else:
                 raise ValueError(
                     "Unknown retrieval type, Choose: tfidf, semantic,"
@@ -220,7 +224,9 @@ class CLI:
 
             if retrieval_type in ("hybrid", "semantic"):
                 if retrieval_type == "hybrid":
-                    retrieved_text, chunks = hybrid_search(query, index, k)
+                    retrieved_text, chunks = hybrid_search(
+                        query, index, k, include_text=True
+                    )
                 else:
                     retrieved_text, chunks = semantic_search(
                         query,
@@ -230,12 +236,12 @@ class CLI:
                     )
             else:
                 vectorized = vectorize_query(query, index["vectorizer"])
-                ordered_indices = rank_documents(vectorized, index)
+                ordered_indices = rank_documents(vectorized, index, k)[0]
                 retrieved_text, chunks = retrieve_top_k(
                     k,
                     ordered_indices,
                     index["chunks"],
-                    True,
+                    include_text=True,
                 )
 
             instruction = augment_prompt(query, retrieved_text)

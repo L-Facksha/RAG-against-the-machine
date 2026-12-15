@@ -37,7 +37,8 @@ def semantic_search(
 
     embedding_similarity = rank_semantic(
         query_embedding, index["embedding"], k
-    )
+    )[0]
+
     top_k_semantic, chunks = retrieve_top_k(
         k,
         embedding_similarity,

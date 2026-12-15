@@ -20,13 +20,6 @@ from src.retrieval.similarity import rank_documents, rank_semantic
 from src.retrieval.text import expand_identifiers
 
 
-def _rankings_as_list(
-    rankings: np.ndarray | list[np.ndarray],
-) -> list[np.ndarray]:
-    """Normalize single-query and batched rankings to a list of arrays."""
-    return rankings if isinstance(rankings, list) else [rankings]
-
-
 def search_dataset(
     path_dataset: str,
     k: int,
@@ -89,28 +82,25 @@ def search_dataset(
             query_vectors = index["vectorizer"].transform(
                 [expand_identifiers(question) for question in questions]
             )
-            rankings.extend(
-                _rankings_as_list(rank_documents(query_vectors, index, k))
-            )
+            rankings.extend(rank_documents(query_vectors, index, k))
+
         elif retrieval_type == "semantic":
             query_embeddings = embed_queries(questions)
             rankings.extend(
-                _rankings_as_list(
                     rank_semantic(query_embeddings, index["embedding"], k)
                 )
-            )
         else:
             expanded_questions = [
                 expand_identifiers(question) for question in questions
             ]
             query_vectors = index["vectorizer"].transform(expanded_questions)
-            lexical_rankings = _rankings_as_list(
-                rank_documents(query_vectors, index)
-            )
+            lexical_rankings = rank_documents(query_vectors, index, k)
+
             query_embeddings = embed_queries(expanded_questions)
-            semantic_rankings = _rankings_as_list(
-                rank_semantic(query_embeddings, index["embedding"])
+            semantic_rankings = rank_semantic(
+                query_embeddings, index["embedding"], k
             )
+
             rankings.extend(
                 hybrid_rank(
                     lexical_ranking,
@@ -131,8 +121,8 @@ def search_dataset(
         desc="Searching dataset",
     ):
         sources: list[MinimalSource] = []
-        for index_value in ranked_indices[:k]:
-            chunk = index["chunks"][int(index_value)]
+        for index_value in ranked_indices:
+            chunk = index["chunks"][index_value]
             sources.append(
                 MinimalSource(
                     file_path=chunk.file_path,

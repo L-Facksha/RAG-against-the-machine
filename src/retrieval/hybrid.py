@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import math
-
 import numpy as np
 
 from src.indexing.embeddings import (
@@ -37,17 +35,12 @@ def hybrid_rank(
     """
     if c <= 0:
         raise ValueError("c must be greater than zero.")
-    if (
-        not math.isfinite(lexical_weight)
-        or not math.isfinite(semantic_weight)
-        or lexical_weight < 0
-        or semantic_weight < 0
-        or lexical_weight + semantic_weight == 0
-    ):
-        raise ValueError(
-            "Ranking weights must be finite and non-negative, and at least "
-            "one weight must be positive."
-        )
+
+    if lexical_weight < 0 or semantic_weight < 0:
+        raise ValueError("Weights cannot be negative.")
+
+    if lexical_weight == 0 and semantic_weight == 0:
+        raise ValueError("At least one weight must be positive.")
 
     scores: dict[int, float] = {}
     best_ranks: dict[int, int] = {}
@@ -59,13 +52,12 @@ def hybrid_rank(
         if weight == 0:
             continue
 
-        for rank, chunk_value in enumerate(ranking, start=1):
-            chunk_index = int(chunk_value)
-            scores[chunk_index] = scores.get(chunk_index, 0.0) + (
+        for rank, chunk_ranking in enumerate(ranking, start=1):
+            scores[chunk_ranking] = scores.get(chunk_ranking, 0.0) + (
                 weight / (c + rank)
             )
-            best_ranks[chunk_index] = min(
-                rank, best_ranks.get(chunk_index, rank)
+            best_ranks[chunk_ranking] = min(
+                rank, best_ranks.get(chunk_ranking, rank)
             )
 
     return sorted(
@@ -85,6 +77,7 @@ def hybrid_search(
         lexical_weight: float = 1.0,
         semantic_weight: float = 0.01,
         model_name: str = DEFAULT_EMBEDDING_MODEL,
+        include_text: bool = False
 ) -> tuple[list[str], list[Chunk]]:
     """Retrieve top-k sources using lexical and semantic rank fusion.
 
@@ -95,9 +88,10 @@ def hybrid_search(
         lexical_weight: Contribution from the lexical ranking.
         semantic_weight: Contribution from the semantic ranking.
         model_name: Embedding model expected by the index.
+        include_text: Whether to recover the original text of selected chunks.
 
     Returns:
-        Empty source text and chunk metadata for the fused top-k ranking.
+        Retrieved source text (if requested) and corresponding chunk metadata
     """
     if index.get("embedding") is None:
         raise ValueError("Semantic index is missing.")
@@ -107,7 +101,7 @@ def hybrid_search(
             "Rebuild the index before hybrid search."
         )
     query_vector = vectorize_query(query, index['vectorizer'])
-    tfidf_ranking = rank_documents(query_vector, index)
+    tfidf_ranking = rank_documents(query_vector, index, k)[0]
 
     query_embedding = embed_query(
         expand_identifiers(query),
@@ -115,8 +109,8 @@ def hybrid_search(
     )
 
     semantic_ranking = rank_semantic(
-        query_embedding, index['embedding']
-    )
+        query_embedding, index['embedding'], k
+    )[0]
 
     hybrid_result = hybrid_rank(
         tfidf_ranking,
@@ -125,4 +119,6 @@ def hybrid_search(
         semantic_weight=semantic_weight,
     )
 
-    return retrieve_top_k(k, hybrid_result, index['chunks'])
+    return retrieve_top_k(
+        k, hybrid_result, index['chunks'], include_text=include_text
+    )

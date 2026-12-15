@@ -53,6 +53,11 @@ def _split_tokens(
         )
 
         if len(check_piece_tokens) > tokenizer.model_max_length:
+            if len(check_piece_tokens) > tokenizer.model_max_length:
+                print(
+                    f"Piece too long: {len(check_piece_tokens)} tokens "
+                    f"(maximum: {tokenizer.model_max_length})"
+                )
             raise ValueError(
                 "A split piece exceeds the model's token limit."
             )
@@ -77,9 +82,10 @@ def embed_query(
     """
     model = get_embedding_model(model_name)
 
-    max_token = model.max_seq_length - 4
-
     tokenizer = model.tokenizer
+
+    special_tokens = tokenizer.num_special_tokens_to_add(pair=False)
+    max_token = model.max_seq_length - special_tokens - 4
 
     tokens = tokenizer.encode(
         question,
@@ -87,6 +93,7 @@ def embed_query(
         truncation=False
     )
     if len(tokens) > model.max_seq_length:
+        print(f"tokens: {len(tokens)}")
         pieces = _split_tokens(question, tokenizer, max_token)
         pieces = model.encode(
             pieces,
@@ -98,7 +105,6 @@ def embed_query(
         if norm > 0:
             embedding = embedding / norm
         embedding = embedding.reshape(1, -1)
-        embedding.setflags(write=False)
 
         return embedding
 
@@ -107,7 +113,6 @@ def embed_query(
         convert_to_numpy=True,
         normalize_embeddings=True,
     )
-    embedding.setflags(write=False)
 
     return embedding
 
@@ -126,9 +131,6 @@ def embed_queries(
         A read-only matrix of normalized question embeddings.
     """
     model = get_embedding_model(model_name)
-    if not questions:
-        dimension = model.get_embedding_dimension()
-        return np.empty((0, dimension or 0), dtype=np.float32)
 
     embeddings = model.encode(
         questions,
@@ -137,7 +139,7 @@ def embed_queries(
         normalize_embeddings=True,
     )
     result = np.asarray(embeddings, dtype=np.float32)
-    result.setflags(write=False)
+
     return result
 
 
@@ -155,7 +157,8 @@ def embed_chunks(
     """
     tokenizer = model.tokenizer
 
-    max_token = model.max_seq_length - 4
+    special_tokens = tokenizer.num_special_tokens_to_add(pair=False)
+    max_token = model.max_seq_length - special_tokens - 4
 
     embedded_data = []
 

@@ -23,7 +23,3 @@ clean:
 lint:
 	uv run flake8 . --exclude $(FLAKE8_EXCLUDE)
 	uv run mypy . --exclude '$(MYPY_EXCLUDE)' --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
-
-lint-strict:
-	uv run flake8 . --exclude $(FLAKE8_EXCLUDE)
-	uv run mypy . --exclude '$(MYPY_EXCLUDE)' --strict

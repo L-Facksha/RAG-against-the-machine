@@ -9,23 +9,21 @@ def _rank_score_row(
     k: int,
 ) -> np.ndarray:
     """Rank one score row, optionally filtering and limiting candidates."""
-    indices = np.arange(scores.size)
 
-    candidate_scores = scores[indices]
-
-    top_positions = np.argpartition(candidate_scores, -k)[-k:]
+    k = min(k, scores.size)
+    top_positions = np.argpartition(scores, -k)[-k:]
     order = top_positions[
-        np.argsort(candidate_scores[top_positions])[::-1]
+        np.argsort(scores[top_positions])[::-1]
     ]
 
-    return indices[order]
+    return order
 
 
 def rank_documents(
     question_vector: csr_matrix,
     index: dict,
     k: int,
-) -> np.ndarray | list[np.ndarray]:
+) -> list[np.ndarray]:
     """Rank chunks by lexical cosine similarity for one or more queries.
 
     Args:
@@ -44,23 +42,14 @@ def rank_documents(
         _rank_score_row(scores, k)
         for scores in similarity
     ]
-    return rankings[0] if len(rankings) == 1 else rankings
-
-
-def calculate_semantic_similarity(
-        question_embedding: NDArray[np.float32],
-        embeddings: NDArray[np.float32]
-) -> NDArray[np.float32]:
-    """Calculate cosine similarities between query and indexed embeddings."""
-    similarity = cosine_similarity(question_embedding, embeddings)
-    return similarity
+    return rankings
 
 
 def rank_semantic(
         question_embedding: NDArray[np.float32],
         embeddings: NDArray[np.float32],
         k: int,
-) -> np.ndarray | list[np.ndarray]:
+) -> list[np.ndarray]:
     """Rank chunks by semantic cosine similarity for one or more queries.
 
     Args:
@@ -74,11 +63,11 @@ def rank_semantic(
     if k <= 0:
         raise ValueError("k must be greater than zero.")
 
-    similarities = calculate_semantic_similarity(
+    similarities = cosine_similarity(
         question_embedding, embeddings
     )
     rankings = [
         _rank_score_row(scores, k)
         for scores in similarities
     ]
-    return rankings[0] if len(rankings) == 1 else rankings
+    return rankings
