@@ -5,12 +5,12 @@ from pathlib import Path
 cache = Cache("data/processed/answer_cache")
 
 
-def get_cached_answer(key: str):
+def get_cached_answer(key: str) -> object | None:
     """Return the cached value for a key, or ``None`` if it is absent."""
     return cache.get(key)
 
 
-def save_cached_answer(key: str, result: object):
+def save_cached_answer(key: str, result: object) -> None:
     """Store a result in the persistent answer cache."""
     cache.set(key, result)
 
@@ -19,7 +19,7 @@ def generate_cache_key(
     query: str,
     k: int,
     retrieval_type: str,
-):
+) -> str:
     """Create a stable cache key for one query and retrieval configuration."""
     key = f"{query}|{k}|{retrieval_type}"
     return hashlib.sha256(key.encode()).hexdigest()
@@ -28,7 +28,7 @@ def generate_cache_key(
 def generate_answer_dataset_cache_key(
     student_search_results_path: str,
     save_directory: str,
-):
+) -> str:
     """Create a cache key from search-result contents and output location."""
     path = (Path.cwd() / student_search_results_path).resolve()
     content_hashes = hashlib.sha256(path.read_bytes()).hexdigest()

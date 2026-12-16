@@ -12,12 +12,13 @@ from src.generation.augmentation import SYSTEM_INSTRUCTION
 
 
 MODEL_NAME = "Qwen/Qwen3-0.6B"
-MAX_NEW_TOKENS = 128
+MAX_NEW_TOKENS = 256
 
 
 @lru_cache(maxsize=1)
 def _load_model() -> tuple[PreTrainedTokenizerBase, PreTrainedModel]:
     """Load the tokenizer and model once."""
+
     return (
         AutoTokenizer.from_pretrained(MODEL_NAME),
         AutoModelForCausalLM.from_pretrained(MODEL_NAME),
@@ -61,7 +62,7 @@ def _fit_prompt(
         evidence = evidence[:len(evidence) * 3 // 4]
 
 
-def generate_answer(prompt: str) -> str:
+def generate_answer(prompt: str) -> str | list[str]:
     """Generate a concise answer using only the supplied evidence."""
     try:
         tokenizer, model = _load_model()

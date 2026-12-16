@@ -10,7 +10,12 @@ from src.generation.answer_dataset import (answer_dataset,
 from src.indexing.dump_index import save_index
 from src.indexing.incremental import incremental_indexing
 from src.indexing.recovery import load_index
-from src.models.models import StudentSearchResults
+from src.models.models import (
+    MinimalSource,
+    MinimalSearchResults,
+    StudentSearchResults,
+    StudentSearchResultsAndAnswer,
+)
 from src.retrieval.query import vectorize_query
 from src.retrieval.retriever import retrieve_top_k
 from src.retrieval.search_dataset import search_dataset
@@ -73,7 +78,7 @@ class CLI:
                 f"search:{query}", k, retrieval_type)
             cache_result = get_cached_answer(cache_key)
 
-            if cache_result is not None:
+            if isinstance(cache_result, StudentSearchResults):
                 print("Cached search results found. Skipping retrieval.\n")
                 return cache_result
 
@@ -104,21 +109,22 @@ class CLI:
                     "or hybrid."
                 )
 
+            retrieved_sources: list[MinimalSource]
             retrieved_sources = [
-                {
-                    "file_path": chunk.file_path,
-                    "first_character_index": chunk.first_character_index,
-                    "last_character_index": chunk.last_character_index,
-                }
+                MinimalSource(
+                    file_path=chunk.file_path,
+                    first_character_index=chunk.first_character_index,
+                    last_character_index=chunk.last_character_index,
+                )
                 for chunk in chunks
             ]
-            student_search_result: StudentSearchResults = StudentSearchResults(
+            student_search_result = StudentSearchResults(
                 search_results=[
-                    {
-                        "question_id": "query",
-                        "question": query,
-                        "retrieved_sources": retrieved_sources,
-                    }
+                    MinimalSearchResults(
+                        question_id="query",
+                        question=query,
+                        retrieved_sources=retrieved_sources,
+                    )
                 ],
                 k=k,
             )
@@ -210,7 +216,7 @@ class CLI:
             )
             cached_result = get_cached_answer(cache_key)
 
-            if cached_result is not None:
+            if isinstance(cached_result, dict):
                 print(
                     "Cached answer found. Skipping retrieval and generation.\n"
                 )
@@ -287,11 +293,12 @@ class CLI:
         self,
         student_search_results_path: str,
         save_directory: str,
-    ) -> dict:
+    ) -> StudentSearchResultsAndAnswer | None:
         """Generate answers for a dataset using prior search results."""
+
         if not Path(student_search_results_path).is_file():
             print(f"Dataset file not found: {student_search_results_path}")
-            return {}
+            return None
 
         cache_key = generate_answer_dataset_cache_key(
             student_search_results_path, save_directory
@@ -303,8 +310,15 @@ class CLI:
             output_file /= Path(student_search_results_path).name
 
         if cache_result is not None and output_file.is_file():
-            print("Cached dataset answers found. Skipping generation.\n")
-            return cache_result
+            try:
+                cache_result = StudentSearchResultsAndAnswer.model_validate(
+                    cache_result
+                )
+            except (ValueError, TabError):
+                pass
+            else:
+                print("Cached dataset answers found. Skipping generation.\n")
+                return cache_result
         try:
             result = answer_dataset(
                 student_search_results_path, save_directory
@@ -313,18 +327,18 @@ class CLI:
                 raise ValueError(
                     "Unable to generate answers for the supplied dataset."
                 )
-            result = result.model_dump()
-            save_cached_answer(cache_key, result)
+            save_cached_answer(cache_key, result.model_dump())
+            return result
+
         except Exception as e:
             print(f"ERROR: {e}")
-            return {}
-        return result
+            return None
 
     def evaluate(
         self,
         student_search_results_path: str,
         dataset_path: str,
-    ) -> dict[str, float | str]:
+    ) -> dict[str, float] | dict[str, str]:
         """Compute recall for a dataset against ground truth."""
         try:
             return evaluate_dataset(student_search_results_path, dataset_path)

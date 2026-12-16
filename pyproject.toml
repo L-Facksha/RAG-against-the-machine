@@ -24,4 +24,15 @@ dependencies = [
 dev = [
     "flake8>=7.4.1",
     "mypy>=2.3.1",
+    "scipy-stubs>=1.15.3.0",
+    "types-tqdm>=4.70.0.20261216",
 ]
+
+[[tool.mypy.overrides]]
+module = [
+    "fire",
+    "joblib",
+    "sklearn.*",
+    "diskcache",
+]
+ignore_missing_imports = true
