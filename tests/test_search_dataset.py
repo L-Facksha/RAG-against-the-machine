@@ -1,4 +1,6 @@
 import json
+from pathlib import Path
+import pytest
 
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -18,7 +20,7 @@ class FakeVectorizer:
         return csr_matrix([[1.0, 0.0], [0.0, 1.0]])
 
 
-def _questions_file(tmp_path) -> str:
+def _questions_file(tmp_path: Path) -> str:
     path = tmp_path / "questions.json"
     path.write_text(
         json.dumps(
@@ -55,8 +57,8 @@ def _chunks() -> list[Chunk]:
 
 
 def test_tfidf_dataset_search_batches_vectorization_and_preserves_output(
-    monkeypatch,
-    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     vectorizer = FakeVectorizer()
     monkeypatch.setattr(
@@ -102,8 +104,8 @@ def test_tfidf_dataset_search_batches_vectorization_and_preserves_output(
 
 
 def test_semantic_dataset_search_batches_embeddings(
-    monkeypatch,
-    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     calls: list[list[str]] = []
 

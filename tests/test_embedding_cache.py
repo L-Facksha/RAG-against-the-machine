@@ -10,11 +10,11 @@ from src.indexing.embeddings import (
 )
 
 
-def setup_function():
+def setup_function() -> None:
     clear_embedding_caches()
 
 
-def test_model_is_cached():
+def test_model_is_cached() -> None:
     model1 = get_embedding_model()
     model2 = get_embedding_model()
 
@@ -25,7 +25,7 @@ def test_model_is_cached():
     assert info.misses == 1
 
 
-def test_query_embedding_is_cached():
+def test_query_embedding_is_cached() -> None:
     question = "How does indexing work?"
 
     embedding1 = embed_query(question)
@@ -39,7 +39,7 @@ def test_query_embedding_is_cached():
     assert info.misses == 1
 
 
-def test_different_questions_have_different_cache_entries():
+def test_different_questions_have_different_cache_entries() -> None:
     embedding1 = embed_query("How does indexing work?")
     embedding2 = embed_query("How does retrieval work?")
 
@@ -49,19 +49,19 @@ def test_different_questions_have_different_cache_entries():
     assert info.misses == 2
 
 
-def test_query_embedding_is_read_only():
+def test_query_embedding_is_read_only() -> None:
     embedding = embed_query("How does indexing work?")
 
     assert embedding.flags.writeable is False
 
 
-def test_query_embedding_has_correct_shape():
+def test_query_embedding_has_correct_shape() -> None:
     embedding = embed_query("How does indexing work?")
 
     assert embedding.shape == (1, 384)
 
 
-def test_different_models_have_different_cache_entries():
+def test_different_models_have_different_cache_entries() -> None:
     get_embedding_model(DEFAULT_EMBEDDING_MODEL)
 
     info = get_embedding_model.cache_info()
@@ -70,7 +70,7 @@ def test_different_models_have_different_cache_entries():
     assert info.currsize == 1
 
 
-def test_clear_embedding_caches():
+def test_clear_embedding_caches() -> None:
     embed_query("How does indexing work?")
 
     clear_embedding_caches()
@@ -82,7 +82,7 @@ def test_clear_embedding_caches():
     assert model_info.currsize == 0
 
 
-def test_query_cache_maximum_size():
+def test_query_cache_maximum_size() -> None:
     for number in range(520):
         embed_query(f"Question number {number}")
 

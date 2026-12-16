@@ -10,9 +10,9 @@ def _read_source(path: Path) -> str:
     return absolute_path.read_text(encoding="utf-8")
 
 
-def recover_data(path: Path, first_index: int, last_index: int) -> str:
+def recover_data(path: Path | str, first_index: int, last_index: int) -> str:
     """Return the inclusive character range from a repository source file."""
-    source = _read_source(path)
+    source = _read_source(Path(path))
     return source[first_index:last_index + 1]
 
 

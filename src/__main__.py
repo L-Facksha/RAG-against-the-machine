@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import fire
+from functools import lru_cache
 
 from src.evaluation.evaluation import evaluate_dataset
 from src.generation.answer_dataset import (answer_dataset,
@@ -189,6 +191,7 @@ class CLI:
 
         return f"Saved search results to {save_directory}"
 
+    @lru_cache(maxsize=None)
     def answer(
         self,
         query: str,
@@ -311,8 +314,9 @@ class CLI:
 
         if cache_result is not None and output_file.is_file():
             try:
-                cache_result = StudentSearchResultsAndAnswer.model_validate(
-                    cache_result
+                cache_result = cast(
+                    StudentSearchResultsAndAnswer,
+                    StudentSearchResultsAndAnswer.model_validate(cache_result),
                 )
             except (ValueError, TabError):
                 pass

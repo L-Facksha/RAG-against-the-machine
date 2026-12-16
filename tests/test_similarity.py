@@ -1,11 +1,13 @@
 import numpy as np
 from scipy.sparse import csr_matrix
+from typing import Any
+import pytest
 
 from src.retrieval.similarity import rank_documents, rank_semantic
 
 
 def test_rank_documents_batches_similarity_and_selects_top_k(
-    monkeypatch,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     similarities = np.array(
         [
@@ -13,9 +15,12 @@ def test_rank_documents_batches_similarity_and_selects_top_k(
             [0.8, 0.3, 0.6],
         ]
     )
-    calls = []
+    calls: list[tuple[int, int]] = []
 
-    def fake_cosine_similarity(questions, documents):
+    def fake_cosine_similarity(
+        questions: Any,
+        documents: Any,
+    ) -> np.ndarray:
         calls.append((questions.shape[0], documents.shape[0]))
         return similarities
 
@@ -34,7 +39,7 @@ def test_rank_documents_batches_similarity_and_selects_top_k(
 
 
 def test_rank_documents_excludes_chunks_with_no_lexical_match(
-    monkeypatch,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     similarities = np.array([[0.0, 0.4, 0.0]])
     monkeypatch.setattr(
@@ -49,7 +54,7 @@ def test_rank_documents_excludes_chunks_with_no_lexical_match(
 
 
 def test_rank_semantic_batches_similarity_and_selects_top_k(
-    monkeypatch,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     similarities = np.array(
         [
@@ -57,9 +62,12 @@ def test_rank_semantic_batches_similarity_and_selects_top_k(
             [0.8, 0.3, 0.6],
         ]
     )
-    calls = []
+    calls: list[tuple[int, int]] = []
 
-    def fake_similarity(questions, embeddings):
+    def fake_similarity(
+        questions: Any,
+        embeddings: Any,
+    ) -> np.ndarray:
         calls.append((questions.shape[0], embeddings.shape[0]))
         return similarities
 

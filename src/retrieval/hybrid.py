@@ -120,5 +120,8 @@ def hybrid_search(
     )
 
     return retrieve_top_k(
-        k, hybrid_result, index['chunks'], include_text=include_text
+        k,
+        np.asarray(hybrid_result, dtype=int),
+        index['chunks'],
+        include_text=include_text,
     )

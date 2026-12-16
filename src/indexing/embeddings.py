@@ -2,6 +2,7 @@ import numpy as np
 from sentence_transformers import SentenceTransformer
 from numpy.typing import NDArray
 from functools import lru_cache
+from typing import Any, cast
 
 
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
@@ -26,7 +27,7 @@ def get_embedding_model(
 
 def _split_tokens(
     text: str,
-    tokenizer,
+    tokenizer: Any,
     max_token: int
 ) -> list[str]:
     """Split text into pieces that fit the embedding model's token limit."""
@@ -67,17 +68,20 @@ def _embed_overlong(
         A normalized embedding vector for the full text.
     """
     pieces = _split_tokens(text, model.tokenizer, max_token)
-    pieces = model.encode(
+    piece_embeddings = model.encode(
         pieces,
         batch_size=128,
         convert_to_numpy=True,
         normalize_embeddings=True,
     )
-    embedding = np.mean(pieces, axis=0)
+    embedding = cast(
+        NDArray[np.float32],
+        np.mean(piece_embeddings, axis=0),
+    )
     norm = np.linalg.norm(embedding)
     if norm > 0:
         embedding = embedding / norm
-    return embedding
+    return cast(NDArray[np.float32], embedding)
 
 
 def embed_query(
@@ -97,15 +101,16 @@ def embed_query(
 
     tokenizer = model.tokenizer
 
+    max_seq_length = cast(int, model.max_seq_length)
     special_tokens = tokenizer.num_special_tokens_to_add(pair=False)
-    max_token = model.max_seq_length - special_tokens - 4
+    max_token = max_seq_length - special_tokens - 4
 
     tokens = tokenizer.encode(
         question,
         add_special_tokens=True,
         truncation=False
     )
-    if len(tokens) > model.max_seq_length:
+    if len(tokens) > max_seq_length:
         embedding = _embed_overlong(question, model, max_token)
         return embedding.reshape(1, -1)
 
@@ -115,7 +120,7 @@ def embed_query(
         normalize_embeddings=True,
     )
 
-    return embedding
+    return cast(NDArray[np.float32], embedding)
 
 
 def embed_queries(
@@ -139,8 +144,9 @@ def embed_queries(
 
     tokenizer = model.tokenizer
 
+    max_seq_length = cast(int, model.max_seq_length)
     special_tokens = tokenizer.num_special_tokens_to_add(pair=False)
-    max_token = model.max_seq_length - special_tokens - 4
+    max_token = max_seq_length - special_tokens - 4
 
     token_lengths = [
         len(tokenizer.encode(q, add_special_tokens=True, truncation=False))
@@ -149,15 +155,16 @@ def embed_queries(
 
     short_idx = [
         i for i, n in enumerate(token_lengths)
-        if n <= model.max_seq_length
+        if n <= max_seq_length
     ]
     long_idx = [
         i for i, n in enumerate(token_lengths)
-        if n > model.max_seq_length
+        if n > max_seq_length
     ]
 
+    dimension = cast(int, model.get_sentence_embedding_dimension())
     result = np.empty(
-        (len(questions), model.get_sentence_embedding_dimension()),
+        (len(questions), dimension),
         dtype=np.float32,
     )
 
@@ -190,8 +197,9 @@ def embed_chunks(
     """
     tokenizer = model.tokenizer
 
+    max_seq_length = cast(int, model.max_seq_length)
     special_tokens = tokenizer.num_special_tokens_to_add(pair=False)
-    max_token = model.max_seq_length - special_tokens - 4
+    max_token = max_seq_length - special_tokens - 4
 
     embedded_data = []
 
@@ -202,7 +210,7 @@ def embed_chunks(
             truncation=False,
         )
 
-        if len(tokens) > model.max_seq_length:
+        if len(tokens) > max_seq_length:
             pieces = _embed_overlong(text, model, max_token)
         else:
             pieces = model.encode(

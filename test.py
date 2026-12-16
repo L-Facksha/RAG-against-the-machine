@@ -1,8 +1,9 @@
 from functools import lru_cache
+from typing import Callable
 
 
-def my_deroctor(func):
-    def test(number):
+def my_deroctor(func: Callable[[int], int]) -> Callable[[int], int]:
+    def test(number: int) -> int:
         print("hi piziga")
         print("**********")
         print(func(number))
@@ -14,7 +15,7 @@ def my_deroctor(func):
 
 @lru_cache
 @my_deroctor
-def calculate(number):
+def calculate(number: int) -> int:
     print("Calculating...")
     return number * number
 

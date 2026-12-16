@@ -1,13 +1,14 @@
 from diskcache import Cache
 import hashlib
 from pathlib import Path
+from typing import cast
 
 cache = Cache("data/processed/answer_cache")
 
 
 def get_cached_answer(key: str) -> object | None:
     """Return the cached value for a key, or ``None`` if it is absent."""
-    return cache.get(key)
+    return cast(object | None, cache.get(key))
 
 
 def save_cached_answer(key: str, result: object) -> None:

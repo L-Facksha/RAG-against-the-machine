@@ -1,13 +1,18 @@
 from fastapi.testclient import TestClient
 import pytest
+from typing import Any
 
 from src.api.app import app, rag_service
 from src.api.service import IndexNotFoundError
-from src.models.models import MinimalSource, StudentSearchResults
+from src.models.models import (
+    MinimalSearchResults,
+    MinimalSource,
+    StudentSearchResults,
+)
 
 
 @pytest.fixture
-def client():
+def client() -> Any:
     with TestClient(app) as test_client:
         yield test_client
 
@@ -15,23 +20,23 @@ def client():
 def search_result(query: str, k: int) -> StudentSearchResults:
     return StudentSearchResults(
         search_results=[
-            {
-                "question_id": "query",
-                "question": query,
-                "retrieved_sources": [
+            MinimalSearchResults(
+                question_id="query",
+                question=query,
+                retrieved_sources=[
                     MinimalSource(
                         file_path="data/raw/example.md",
                         first_character_index=0,
                         last_character_index=199,
                     )
                 ],
-            }
+            )
         ],
         k=k,
     )
 
 
-def test_health(client):
+def test_health(client: TestClient) -> None:
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
@@ -41,8 +46,13 @@ def test_health(client):
     "retrieval_type",
     ["tfidf", "semantic", "hybrid"],
 )
-def test_successful_search(client, monkeypatch, retrieval_type):
-    def fake_search(query, k, requested_type):
+def test_successful_search(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    retrieval_type: str,
+) -> None:
+    def fake_search(query: str, k: int, requested_type: str
+                    ) -> StudentSearchResults:
         assert requested_type == retrieval_type
         return search_result(query, k)
 
@@ -62,7 +72,10 @@ def test_successful_search(client, monkeypatch, retrieval_type):
     )
 
 
-def test_successful_answer(client, monkeypatch):
+def test_successful_answer(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(
         rag_service,
         "answer",
@@ -102,13 +115,20 @@ def test_successful_answer(client, monkeypatch):
         ({"query": "test", "k": 0, "retrieval_type": "tfidf"}, 422),
     ],
 )
-def test_invalid_request(client, payload, status_code):
+def test_invalid_request(
+    client: TestClient,
+    payload: dict[str, object],
+    status_code: int,
+) -> None:
     response = client.post("/search", json=payload)
     assert response.status_code == status_code
 
 
-def test_missing_index(client, monkeypatch):
-    def missing_index(*args, **kwargs):
+def test_missing_index(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def missing_index(*args: object, **kwargs: object) -> None:
         raise IndexNotFoundError("Index was not found.")
 
     monkeypatch.setattr(rag_service, "search", missing_index)
@@ -121,8 +141,11 @@ def test_missing_index(client, monkeypatch):
     assert "Index" in response.json()["detail"]
 
 
-def test_api_error_handling(client, monkeypatch):
-    def broken_search(*args, **kwargs):
+def test_api_error_handling(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken_search(*args: object, **kwargs: object) -> None:
         raise RuntimeError("sensitive internal details")
 
     monkeypatch.setattr(rag_service, "search", broken_search)

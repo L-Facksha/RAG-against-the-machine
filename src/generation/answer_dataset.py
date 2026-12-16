@@ -13,7 +13,10 @@ from src.models.models import (
 )
 
 
-def answer_dataset(student_search_results_path: str, save_directory: str):
+def answer_dataset(
+    student_search_results_path: str,
+    save_directory: str,
+) -> StudentSearchResultsAndAnswer | None:
     """Generate and save answers for every question in search-result JSON.
 
     Args:

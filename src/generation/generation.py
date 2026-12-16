@@ -7,6 +7,7 @@ from transformers import (
     PreTrainedTokenizerBase,
 )
 from transformers.tokenization_utils_base import BatchEncoding
+from typing import Any, cast
 
 from src.generation.augmentation import SYSTEM_INSTRUCTION
 
@@ -36,7 +37,9 @@ def _encode(prompt: str, tokenizer: PreTrainedTokenizerBase) -> BatchEncoding:
         add_generation_prompt=True,
         enable_thinking=False,
     )
-    return tokenizer(chat, return_tensors="pt")
+    if not isinstance(chat, str):
+        raise ValueError("Chat template did not produce a text prompt.")
+    return cast(BatchEncoding, tokenizer(chat, return_tensors="pt"))
 
 
 def _fit_prompt(
@@ -62,21 +65,24 @@ def _fit_prompt(
         evidence = evidence[:len(evidence) * 3 // 4]
 
 
-def generate_answer(prompt: str) -> str | list[str]:
+def generate_answer(prompt: str) -> str:
     """Generate a concise answer using only the supplied evidence."""
     try:
         tokenizer, model = _load_model()
         token_limit = model.config.max_position_embeddings - MAX_NEW_TOKENS
         tokens = _fit_prompt(prompt, tokenizer, token_limit)
 
-        output = model.generate(
+        output = cast(Any, model).generate(
             **tokens,
             max_new_tokens=MAX_NEW_TOKENS,
             do_sample=False,
             pad_token_id=tokenizer.eos_token_id,
         )
         new_tokens = output[0][tokens["input_ids"].shape[1]:]
-        return tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+        answer = tokenizer.decode(new_tokens, skip_special_tokens=True)
+        if not isinstance(answer, str):
+            raise ValueError("Tokenizer did not produce a text answer.")
+        return answer.strip()
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"Model generation unavailable: {exc}")
         return (

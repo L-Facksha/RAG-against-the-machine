@@ -56,7 +56,7 @@ def save_index(
     return True
 
 
-def main():
+def main() -> None:
     """Build the default TF-IDF index from ``data/raw``."""
     repo_root = Path.cwd()
     directory = repo_root / "data" / "raw"
