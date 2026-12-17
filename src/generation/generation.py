@@ -48,20 +48,20 @@ def _fit_prompt(
     token_limit: int,
 ) -> BatchEncoding:
     """Trim low-priority evidence while preserving the question."""
-    head, marker, tail = prompt.partition("EVIDENCE:\n")
-    evidence, question_marker, question = tail.partition("\n\nQUESTION:\n")
-    if not marker or not question_marker:
-        raise ValueError("Prompt must contain evidence and question sections.")
+
+    head, spliter, full_prompt = prompt.partition("EVIDENCE:\n")
+    evidence, question_spliter, question = full_prompt.partition(
+        "\n\nQUESTION:\n"
+    )
 
     while True:
         tokens = _encode(
-            head + marker + evidence + question_marker + question,
+            head + spliter + evidence + question_spliter + question,
             tokenizer,
         )
         if tokens["input_ids"].shape[1] <= token_limit:
             return tokens
-        if not evidence:
-            raise ValueError("Question exceeds the model input token budget.")
+
         evidence = evidence[:len(evidence) * 3 // 4]
 
 
@@ -76,7 +76,6 @@ def generate_answer(prompt: str) -> str:
             **tokens,
             max_new_tokens=MAX_NEW_TOKENS,
             do_sample=False,
-            pad_token_id=tokenizer.eos_token_id,
         )
         new_tokens = output[0][tokens["input_ids"].shape[1]:]
         answer = tokenizer.decode(new_tokens, skip_special_tokens=True)

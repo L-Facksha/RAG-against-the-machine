@@ -1,10 +1,9 @@
-from __future__ import annotations
-
 from src.models.models import MinimalSource, RagDataset, StudentSearchResults
 
 
 def is_relevant(ground_truth: MinimalSource, retrieved: MinimalSource) -> bool:
     """Return True when two source spans refer to the same file region."""
+
     if ground_truth.file_path != retrieved.file_path:
         return False
 
@@ -38,12 +37,13 @@ def is_relevant(ground_truth: MinimalSource, retrieved: MinimalSource) -> bool:
     return iou >= 0.05
 
 
-def recall_at_k(
+def _recall_at_k(
     ground_truth_sources: list[MinimalSource],
     retrieved_sources: list[MinimalSource],
     k: int,
 ) -> float:
     """Share of correct sources retrieved within the top-k results."""
+
     if not ground_truth_sources:
         return 0.0
 
@@ -62,6 +62,7 @@ def evaluate_search_results(
     k: int | None = None,
 ) -> dict[str, float]:
     """Return average recall@k over the submitted search results."""
+
     target_k = student_results.k if k is None else k
     truth_by_question: dict[str, list[MinimalSource]] = {}
     for question in ground_truth.rag_questions:
@@ -72,7 +73,7 @@ def evaluate_search_results(
     for result in student_results.search_results:
         truth_sources = truth_by_question.get(result.question_id, [])
         scores.append(
-            recall_at_k(
+            _recall_at_k(
                 truth_sources,
                 result.retrieved_sources,
                 target_k,
@@ -92,8 +93,6 @@ def evaluate_dataset(
     """Load the student results and compare them to ground truth."""
     import json
     from pathlib import Path
-
-    # ! from src.dataset_utils import resolve_dataset_path
 
     with open(Path(student_search_results_path), "r", encoding="utf-8") as f:
         student_results = StudentSearchResults.model_validate(json.load(f))

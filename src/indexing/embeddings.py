@@ -3,8 +3,9 @@ from sentence_transformers import SentenceTransformer
 from numpy.typing import NDArray
 from functools import lru_cache
 from typing import Any, cast
+from transformers import logging
 
-
+logging.set_verbosity_error()
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 
@@ -67,10 +68,10 @@ def _embed_overlong(
     Returns:
         A normalized embedding vector for the full text.
     """
+
     pieces = _split_tokens(text, model.tokenizer, max_token)
     piece_embeddings = model.encode(
         pieces,
-        batch_size=128,
         convert_to_numpy=True,
         normalize_embeddings=True,
     )
@@ -162,7 +163,7 @@ def embed_queries(
         if n > max_seq_length
     ]
 
-    dimension = cast(int, model.get_sentence_embedding_dimension())
+    dimension = cast(int, model.get_embedding_dimension())
     result = np.empty(
         (len(questions), dimension),
         dtype=np.float32,
@@ -171,7 +172,6 @@ def embed_queries(
     if short_idx:
         short_embeddings = model.encode(
             [questions[i] for i in short_idx],
-            batch_size=128,
             convert_to_numpy=True,
             normalize_embeddings=True,
         )
@@ -215,7 +215,6 @@ def embed_chunks(
         else:
             pieces = model.encode(
                 [text],
-                batch_size=128,
                 convert_to_numpy=True,
                 normalize_embeddings=True,
             )
