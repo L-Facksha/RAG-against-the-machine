@@ -70,12 +70,6 @@ Install and synchronize the project environment:
 uv sync
 ```
 
-Run the test suite with:
-
-```bash
-uv run pytest tests/
-```
-
 Place the source corpus under `data/raw/`. Build a TF-IDF index with:
 
 ```bash

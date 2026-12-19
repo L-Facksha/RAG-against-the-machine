@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from typing import Literal
@@ -51,11 +49,11 @@ def search(request: QueryRequest) -> StudentSearchResults:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
+    except Exception:
         raise HTTPException(
             status_code=500,
             detail="An unexpected server error occurred.",
-        ) from exc
+        )
 
 
 @app.post("/answer", response_model=AnswerResponse)

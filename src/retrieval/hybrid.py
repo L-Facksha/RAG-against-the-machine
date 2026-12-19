@@ -19,7 +19,7 @@ def hybrid_rank(
         semantic_ranking: np.ndarray,
         c: int = 60,
         lexical_weight: float = 1.0,
-        semantic_weight: float = 1.0,
+        semantic_weight: float = 0.01,
 ) -> list[int]:
     """Fuse lexical and semantic rankings using weighted reciprocal rank.
 
@@ -75,7 +75,7 @@ def hybrid_search(
         index: dict,
         k: int,
         lexical_weight: float = 1.0,
-        semantic_weight: float = 1.0,
+        semantic_weight: float = 0.01,
         model_name: str = DEFAULT_EMBEDDING_MODEL,
         include_text: bool = False
 ) -> tuple[list[str], list[Chunk]]:

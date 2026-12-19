@@ -1,8 +1,4 @@
-from __future__ import annotations
-
-from collections.abc import Mapping
 from typing import Any, Literal
-from pydantic import BaseModel
 
 from src.cache import (
     generate_cache_key,
@@ -39,8 +35,9 @@ class RagService:
         self._index: dict[str, Any] | None = None
         self._index_time: float | bool = False
 
-    def get_index(self) -> dict[str, Any]:
+    def _get_index(self) -> dict[str, Any]:
         """Load the index once and return a reusable copy."""
+
         path = Path("data/processed/index.joblib")
         if not path.exists():
             raise IndexNotFoundError(
@@ -58,6 +55,32 @@ class RagService:
             )
         return self._index
 
+    @staticmethod
+    def _retrieve(
+        query: str,
+        k: int,
+        retrieval_type: RetrievalType,
+        index: dict[str, Any],
+        include_text: bool = False,
+    ) -> tuple[list[str], list[Chunk]]:
+        """Dispatch to the existing retrieval implementation."""
+
+        if retrieval_type == "semantic":
+            return semantic_search(
+                query,
+                index,
+                k,
+                include_text=include_text,
+            )
+        if retrieval_type == "hybrid":
+            return hybrid_search(query, index, k, include_text=include_text)
+
+        vectorized = vectorize_query(query, index["vectorizer"])
+        ordered_indices = rank_documents(vectorized, index, k)[0]
+        return retrieve_top_k(
+            k, ordered_indices, index["chunks"], include_text=include_text
+        )
+
     def search(
         self,
         query: str,
@@ -65,7 +88,8 @@ class RagService:
         retrieval_type: RetrievalType,
     ) -> StudentSearchResults:
         """Retrieve sources using the existing retrieval implementations."""
-        index = self.get_index()
+
+        index = self._get_index()
         cache_key = generate_cache_key(
             f"search:{query}",
             k,
@@ -109,7 +133,8 @@ class RagService:
         retrieval_type: RetrievalType,
     ) -> dict[str, object]:
         """Generate an answer using existing retrieval and augmentation."""
-        index = self.get_index()
+
+        index = self._get_index()
         cache_key = generate_cache_key(
             f"answer:{query}",
             k,
@@ -117,10 +142,8 @@ class RagService:
         )
         cached = get_cached_answer(cache_key)
         if cached is not None:
-            if isinstance(cached, Mapping):
+            if isinstance(cached, dict):
                 return dict(cached)
-            if isinstance(cached, BaseModel):
-                return cached.model_dump()
             raise TypeError("Cached answer has an unsupported type.")
 
         retrieved_text, chunks = self._retrieve(
@@ -144,28 +167,3 @@ class RagService:
         }
         save_cached_answer(cache_key, result)
         return result
-
-    @staticmethod
-    def _retrieve(
-        query: str,
-        k: int,
-        retrieval_type: RetrievalType,
-        index: dict[str, Any],
-        include_text: bool = False,
-    ) -> tuple[list[str], list[Chunk]]:
-        """Dispatch to the existing retrieval implementation."""
-        if retrieval_type == "semantic":
-            return semantic_search(
-                query,
-                index,
-                k,
-                include_text=include_text,
-            )
-        if retrieval_type == "hybrid":
-            return hybrid_search(query, index, k, include_text=include_text)
-
-        vectorized = vectorize_query(query, index["vectorizer"])
-        ordered_indices = rank_documents(vectorized, index, k)[0]
-        return retrieve_top_k(
-            k, ordered_indices, index["chunks"], include_text=include_text
-        )
